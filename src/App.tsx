@@ -48,8 +48,19 @@ import {
 import { PORTFOLIO_ITEMS, SERVICE_CATEGORIES, CONTACT_INFO, TESTIMONIALS, ABOUT_STORY, CORE_PILLARS } from './constants';
 import { GoogleGenAI } from "@google/genai";
 
-// Initialize Gemini API
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+// Initialize Gemini API only if key is available
+const getAIClient = () => {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey || apiKey === 'placeholder_key_for_demo' || apiKey === 'MY_GEMINI_API_KEY') {
+    return null;
+  }
+  try {
+    return new GoogleGenAI({ apiKey });
+  } catch (error) {
+    console.warn('Failed to initialize AI client:', error);
+    return null;
+  }
+};
 
 const iconMap: Record<string, any> = {
   FileText,
@@ -190,6 +201,12 @@ const AIConsultant = () => {
     setIsTyping(true);
 
     try {
+      const aiClient = getAIClient();
+      if (!aiClient) {
+        setMessages(prev => [...prev, { role: 'bot', text: "I'm currently offline for maintenance. Please reach out via WhatsApp for direct support!" }]);
+        return;
+      }
+
       const prompt = `You are the AI Creative Consultant for "The Mustard Graphics", a professional design studio based in Kenya. 
       The store offers: Flyers, Posters, Logos, Video Ads, Social Media Management, and professional branding packages.
       Tone: Professional, innovative, creative, and polite. 
@@ -199,7 +216,7 @@ const AIConsultant = () => {
       
       User Message: ${userMessage}`;
 
-      const result = await ai.models.generateContent({
+      const result = await aiClient.models.generateContent({
         model: "gemini-3-flash-preview",
         contents: prompt,
       });
@@ -683,6 +700,12 @@ const AIBrandLab = () => {
     if (!bizName || !niche) return;
     setLoading(true);
     try {
+      const aiClient = getAIClient();
+      if (!aiClient) {
+        setResults([]);
+        return;
+      }
+
       const prompt = `Act as an elite brand strategist. Create 3 distinct "Brand Directions" for a business called "${bizName}" in the "${niche}" niche. 
       For each direction, return a JSON object with:
       - title: A powerful direction name
@@ -694,7 +717,7 @@ const AIBrandLab = () => {
       
       Return ONLY a JSON array of 3 objects. NO markdown formatting, NO extra text.`;
 
-      const result = await ai.models.generateContent({
+      const result = await aiClient.models.generateContent({
         model: "gemini-3-flash-preview",
         contents: prompt,
       });
